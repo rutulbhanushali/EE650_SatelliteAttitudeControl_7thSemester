@@ -1,0 +1,25 @@
+function controller = build_lqg(p)
+A = [zeros(3),0.5*eye(3); zeros(3),zeros(3)];
+B = [zeros(3); p.J_design\eye(3)];
+C = eye(6);
+sys = ss(A,B,C,zeros(6,3));
+sysd = c2d(sys,p.Ts,"zoh");
+Ad = sysd.A;
+Bd = sysd.B;
+[K,~,poles] = dlqr(Ad,Bd,p.Q_lqr,p.R_lqr);
+Qd = p.Q_kf;
+Rd = p.R_kf;
+P = dare(Ad',C',Qd,Rd);
+L = P*C'/(C*P*C'+Rd);
+controller.A = Ad;
+controller.B = Bd;
+controller.C = C;
+controller.K = K;
+controller.L = L;
+controller.P = P;
+controller.closed_loop_poles = eig(Ad-Bd*K);
+controller.controllability_rank = rank(ctrb(Ad,Bd));
+controller.observability_rank = rank(obsv(Ad,C));
+controller.open_loop_discrete_poles = poles;
+controller.design_inertia = p.J_design;
+end
